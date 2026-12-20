@@ -34,14 +34,15 @@ jobs:
 
       - name: 2. 检测双分支与插件源更新状态
         id: check_update
-        env:
-          REPO_PONWRT: wuziwei/ponwrt-AN7581
-          REPO_IMMORTAL: immortalwrt/immortalwrt
-          REPO_PASSWALL: Openwrt-Passwall/openwrt-passwall2
         run: |
-          PONWRT_SHA=$(git ls-remote "https://github.com{REPO_PONWRT}.git" HEAD | awk '{print $1}')
-          IMMORTAL_SHA=$(git ls-remote "https://github.com{REPO_IMMORTAL}.git" HEAD | awk '{print $1}')
-          PASSWALL_SHA=$(git ls-remote "https://github.com{REPO_PASSWALL}.git" HEAD | awk '{print $1}')
+          HOST="github.com"
+          U_PON="wuziwei/ponwrt-AN7581"
+          U_IMM="immortalwrt/immortalwrt"
+          U_PW="Openwrt-Passwall/openwrt-passwall2"
+
+          PONWRT_SHA=$(git ls-remote "https://${HOST}/${U_PON}.git" HEAD | awk '{print $1}')
+          IMMORTAL_SHA=$(git ls-remote "https://${HOST}/${U_IMM}.git" HEAD | awk '{print $1}')
+          PASSWALL_SHA=$(git ls-remote "https://${HOST}/${U_PW}.git" HEAD | awk '{print $1}')
           
           if [ "${{ github.event.inputs.merge_immortalwrt }}" == "true" ]; then
             CURRENT_HASH="${PONWRT_SHA:0:12}_${IMMORTAL_SHA:0:12}_${PASSWALL_SHA:0:12}"
@@ -52,7 +53,7 @@ jobs:
           echo "current_hash=$CURRENT_HASH" >> $GITHUB_OUTPUT
           echo "当前源指纹: $CURRENT_HASH"
 
-          LAST_HASH=$(curl -s "https://github.com{{ github.repository }}/releases/latest" | grep -oP '"body": "\K[^"]+' | grep -oP 'HASH:\K[a-zA-Z0-9_]+' || echo "none")
+          LAST_HASH=$(curl -s "https://api.github.com/repos/${{ github.repository }}/releases/latest" | grep -oP '"body": "\K[^"]+' | grep -oP 'HASH:\K[a-zA-Z0-9_]+' || echo "none")
           echo "上次编译指纹: $LAST_HASH"
 
           if [ "$CURRENT_HASH" == "$LAST_HASH" ] && [ "${{ github.event.inputs.force_build }}" != "true" ]; then
@@ -73,25 +74,30 @@ jobs:
 
       - name: 4. 克隆 PonWrt 并执行双分支同步与 Feeds 更新
         if: steps.check_update.outputs.should_build == 'true'
-        env:
-          REPO_PONWRT: wuziwei/ponwrt-AN7581
-          REPO_IMMORTAL: immortalwrt/immortalwrt
-          REPO_PW_PKG: Openwrt-Passwall/openwrt-passwall-packages
-          REPO_PW_APP: Openwrt-Passwall/openwrt-passwall2
         run: |
-          git clone --depth=1 "https://github.com{REPO_PONWRT}.git" openwrt
+          HOST="github.com"
+          U_PON="wuziwei/ponwrt-AN7581"
+          U_IMM="immortalwrt/immortalwrt"
+          U_PW_PKG="Openwrt-Passwall/openwrt-passwall-packages"
+          U_PW_APP="Openwrt-Passwall/openwrt-passwall2"
+
+          git clone --depth=1 "https://${HOST}/${U_PON}.git" openwrt
           cd openwrt
           
           if [ "${{ github.event.inputs.merge_immortalwrt }}" == "true" ]; then
             git config user.name "GitHub Actions"
             git config user.email "actions@github.com"
-            git remote add immortalwrt "https://github.com{REPO_IMMORTAL}.git"
+            git remote add immortalwrt "https://${HOST}/${U_IMM}.git"
             git fetch immortalwrt master --depth=50
             git merge immortalwrt/master -X ours --no-edit
           fi
 
-          echo "src-git passwall_packages https://github.com{REPO_PW_PKG}.git;main" >> feeds.conf.default
-          echo "src-git passwall2 https://github.com{REPO_PW_APP}.git;main" >> feeds.conf.default
+          if [ ! -f feeds.conf.default ]; then
+            touch feeds.conf.default
+          fi
+
+          echo "src-git passwall_packages https://${HOST}/${U_PW_PKG}.git;main" >> feeds.conf.default
+          echo "src-git passwall2 https://${HOST}/${U_PW_APP}.git;main" >> feeds.conf.default
           
           ./scripts/feeds update -a
           ./scripts/feeds install -a
@@ -110,7 +116,13 @@ jobs:
         if: steps.check_update.outputs.should_build == 'true'
         run: |
           cd openwrt
-          cp configs/an7581.config .config
+          if [ -f configs/an7581.config ]; then
+            cp configs/an7581.config .config
+          elif [ -f .config ]; then
+            echo "使用仓库自带的默认 .config"
+          else
+            touch .config
+          fi
           cat ../custom.config >> .config
           echo "CONFIG_CCACHE=y" >> .config
           make defconfig
