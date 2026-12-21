@@ -50,3 +50,10 @@
 
 - **自动追更频率：** 每周一、周五（UTC 04:00 / 北京时间 12:00）自动检测上游 PonWrt 与 PassWall 2 源码提交。若上游无更新则自动跳过，有更新则自动增量编译并发布至 Releases。
 - **手动应急编译：** 支持在仓库 Actions 页面点击 `Run workflow` 随时手动触发编译。
+
+## 🙏 致谢与上游源码
+
+* [pbs05/ponwrt](https://github.com/pbs05/ponwrt)
+* [wuziwei/ponwrt-AN7581](https://github.com/wuziwei/ponwrt-AN7581)
+* [ImmortalWrt](https://github.com/immortalwrt/immortalwrt)
+* [Openwrt-Passwall/openwrt-passwall2](https://github.com/Openwrt-Passwall/openwrt-passwall2)
