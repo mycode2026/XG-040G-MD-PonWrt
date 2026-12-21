@@ -128,7 +128,8 @@ jobs:
           cat ../custom.config >> .config
           echo "CONFIG_CCACHE=y" >> .config
           make defconfig
-          grep -E "CONFIG_PACKAGE_rust|rust" .config || true
+          grep -i "rust" .config || true
+          grep -rn "DEPENDS.*rust" package/ feeds/ || true
 
           if [ "${{ github.event.inputs.merge_immortalwrt }}" == "true" ]; then
             sed -i 's/CONFIG_KERNEL_GIT_CLONE_URI=.*/# CONFIG_KERNEL_GIT_CLONE_URI is not set/' .config
