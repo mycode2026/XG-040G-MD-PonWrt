@@ -104,15 +104,19 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
-      - name: 5. 恢复 ccache 编译缓存
+      - name: 5. 恢复全量编译工具链与源码缓存 (含 Rust/Go 预编译产物)
         if: steps.check_update.outputs.should_build == 'true'
         uses: actions/cache@v4
         with:
-          path: openwrt/.ccache
-          key: ccache-xg040gmd-${{ hashFiles('openwrt/include/kernel-*') }}-${{ github.run_id }}
+          path: |
+            openwrt/.ccache
+            openwrt/dl
+            openwrt/staging_dir/host
+            openwrt/staging_dir/hostpkg
+          key: toolchain-xg040gmd-${{ hashFiles('openwrt/include/kernel-*') }}-${{ github.run_id }}
           restore-keys: |
-            ccache-xg040gmd-${{ hashFiles('openwrt/include/kernel-*') }}-
-            ccache-xg040gmd-
+            toolchain-xg040gmd-${{ hashFiles('openwrt/include/kernel-*') }}-
+            toolchain-xg040gmd-
 
       - name: 6. 加载定制配置与内核驱动指纹保护
         if: steps.check_update.outputs.should_build == 'true'
@@ -128,8 +132,6 @@ jobs:
           cat ../custom.config >> .config
           echo "CONFIG_CCACHE=y" >> .config
           make defconfig
-          grep -i "rust" .config || true
-          grep -rn "DEPENDS.*rust" package/ feeds/ || true
 
           if [ "${{ github.event.inputs.merge_immortalwrt }}" == "true" ]; then
             sed -i 's/CONFIG_KERNEL_GIT_CLONE_URI=.*/# CONFIG_KERNEL_GIT_CLONE_URI is not set/' .config
@@ -151,7 +153,7 @@ jobs:
           tag_name: build-${{ github.run_number }}
           name: Nokia XG-040G-MD PonWrt (${{ github.run_number }})
           body: |
-            自动构建完成！包含最新 ImmortalWrt 安全修复、Dropbear ECDSA 修复版、PassWall2 (Sing-box) 与上网时间控制。
+            自动构建完成！包含最新 ImmortalWrt 安全修复、Dropbear ECDSA 修复版、PassWall2 (Sing-box)、加密 DNS 与轻量去广告。
             HASH:${{ steps.check_update.outputs.current_hash }}
           files: |
             openwrt/bin/targets/airoha/an7581/*nokia_xg-040g-md*sysupgrade.itb
