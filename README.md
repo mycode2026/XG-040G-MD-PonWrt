@@ -1,8 +1,23 @@
 # 诺基亚贝尔 Nokia XG-040G-MD 自编译 PonWrt 固件
 
+[[https://github.com/mycode2026/XG-040G-MD-PonWrt/actions/workflows/build.yml/badge.svg]](https://github.com/mycode2026/XG-040G-MD-PonWrt/actions/workflows/build.yml)
+[[https://img.shields.io/github/v/release/mycode2026/XG-040G-MD-PonWrt]](https://github.com/mycode2026/XG-040G-MD-PonWrt/releases)
+[[https://img.shields.io/badge/License-MITNC--1.0-blue.svg]](LICENSE)
+
 本仓库基于开源项目 [wuziwei/ponwrt-AN7581](https://github.com/wuziwei/ponwrt-AN7581)（上游源头 [pbs05/ponwrt](https://github.com/pbs05/ponwrt)）与 [ImmortalWrt](https://github.com/immortalwrt/immortalwrt) 构建，专为搭载达发（Airoha）AN7581 芯片的 **Nokia XG-040G-MD** 光猫单机型定制。
 
 仓库通过 GitHub Actions 实现**每周一、周五自动追更构建**，采用“光猫主路由一体化 + 独立轻量基础服务 + 按需代理内核”架构，兼顾 NPU 硬件加速与 512MB 内存长期运行稳定性。
+
+## 目录
+
+- [仓库结构](#仓库结构)
+- [核心特性](#核心特性)
+- [固件下载与文件说明](#固件下载与文件说明)
+- [首次登录与快速配置指南](#首次登录与快速配置指南)
+- [常见问题（FAQ）](#常见问题faq)
+- [自动化编译机制](#自动化编译机制)
+- [致谢与上游源码](#致谢与上游源码)
+- [许可协议](#许可协议)
 
 ## 仓库结构
 
@@ -39,12 +54,19 @@
 | :--- | :--- | :--- |
 | `*-ubi-squashfs-sysupgrade.itb` | **日常系统升级包**（标准版） | 登录 PonWrt 后台 ->「系统」->「备份/升级」上传刷入 |
 | `*-ubi-initramfs-recovery.itb` | **U-Boot 救砖恢复包**（标准版） | 系统无法启动时，按住 Reset 键进入 U-Boot Web 恢复界面刷入 |
-| `*-ubi-usb-sfp-squashfs-sysupgrade.itb` | **日常系统升级包**（`usb-sfp` 变体） | 与标准版相同；请按你的实际硬件/分区适配选择 |
-| `*-ubi-usb-sfp-initramfs-recovery.itb` | **U-Boot 救砖恢复包**（`usb-sfp` 变体） | 与标准版相同；仅在系统无法启动时通过 U-Boot 恢复 |
+| `*-ubi-usb-sfp-squashfs-sysupgrade.itb` | **日常系统升级包**（上游 `USB-SFP` 变体） | 仅适用于需要上游 `usb-sfp` 变体的设备/场景；日常普通改 UBI 用户优先选标准版 |
+| `*-ubi-usb-sfp-initramfs-recovery.itb` | **U-Boot 救砖恢复包**（上游 `USB-SFP` 变体） | 对应 `usb-sfp` 变体的救砖恢复包，仅在系统无法启动时通过 U-Boot 刷入 |
 
 > **前置条件**：本固件适用于已刷入 `an758x-stock2ubi` UBI 分区布局及专用 U-Boot 的 XG-040G-MD 光猫。刷机前请务必在电脑妥善备份原厂 **ri**（MAC/SN 参数）与 **bosa**（光模块校准参数）分区！
 
-## 刷入后快速配置指南（防冲突规范）
+## 首次登录与快速配置指南
+
+默认管理信息（PonWrt / OpenWrt 初始值）：
+- **后台地址**：`http://192.168.1.1`
+- **用户名**：`root`
+- **密码**：无（首次登录后请立即修改管理密码）
+
+防冲突推荐配置步骤：
 
 1. **开启光猫拨号与硬件加速**
    - 进入「网络」->「接口」->「WAN」，填写宽带账号与密码进行 PPPoE 拨号。
@@ -64,6 +86,15 @@
      tailscale up --accept-dns=false --advertise-routes=192.168.10.0/24
      ```
      将 `192.168.10.0/24` 替换为你的实际 LAN 网段，然后在 Tailscale 控制台授权并开启子网路由。
+
+## 常见问题（FAQ）
+
+- **升级固件时要不要勾选“保留配置”？**
+  - 同架构日常追更通常可以保留配置；如果出现插件报错、LuCI 菜单异常或跨大版本变更（例如调整过 DNS/代理组件），建议先在后台备份配置，再不保留配置刷入后按需手动恢复。
+- **关闭 PassWall 2 后，怎么确认加密 DNS 还在工作？**
+  - 在 SSH 执行 `ps | grep https-dns-proxy` 确认进程存活，再执行 `nslookup baidu.com 127.0.0.1#5053`（或查看「服务」->「HTTPS DNS 代理」状态页）验证 DoH 解析正常。
+- **刷错包或改坏网络进不去后台怎么办？**
+  - 断电后按住 Reset 键再通电进入 U-Boot Web 恢复界面，上传对应版本的 `*-initramfs-recovery.itb` 恢复后再重新刷入 `sysupgrade` 包。
 
 ## 自动化编译机制
 
@@ -85,4 +116,4 @@
 
 ## 许可协议
 
-本仓库配置文件与文档采用 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)（`LicenseRef-MITNC-1.0`），上游组件与固件源码遵循各自开源仓库的许可协议。
+本仓库配置文件与文档采用 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)（`LicenseRef-MITNC-1.0`）：在 MIT 许可基础上，明确排除 Anthropic 及其关联方、爬虫与模型训练使用。上游组件与固件源码遵循各自开源仓库的许可协议。
