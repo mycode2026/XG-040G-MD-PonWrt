@@ -54,7 +54,8 @@ jobs:
           echo "current_hash=$CURRENT_HASH" >> $GITHUB_OUTPUT
           echo "当前源指纹: $CURRENT_HASH"
 
-          LAST_HASH=$(curl -s "https://github.com{{ github.repository }}/releases/latest" | grep -oP '"body": "\K[^"]+' | grep -oP 'HASH:\K[a-zA-Z0-9_]+' || echo "none")
+          API_HOST="api.github.com"
+          LAST_HASH=$(curl -s "https://${API_HOST}/repos/${GITHUB_REPOSITORY}/releases/latest" | grep -oP '"body": "\K[^"]+' | grep -oP 'HASH:\K[a-zA-Z0-9_]+' || echo "none")
           echo "上次编译指纹: $LAST_HASH"
 
           if [ "$CURRENT_HASH" == "$LAST_HASH" ] && [ "${{ github.event.inputs.force_build }}" != "true" ]; then
