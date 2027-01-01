@@ -104,12 +104,12 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
-          # 修复 1：自动补全 airoha-pon-daemons 依赖的 lang/rust/rust-package.mk
+          # 修复 1：从 openwrt-24.10 分支拉取包含 rust-package.mk 的 lang/rust
           if [ ! -f "feeds/packages/lang/rust/rust-package.mk" ]; then
-            echo "检测到 feeds/packages/lang/rust/rust-package.mk 缺失，正在从 ImmortalWrt 补全..."
+            echo "检测到 rust-package.mk 缺失，正在从 openwrt-24.10 分支补全..."
             mkdir -p feeds/packages/lang
             rm -rf /tmp/immortalwrt-packages
-            git clone --depth=1 --filter=blob:none --sparse "https://${HOST}/immortalwrt/packages.git" /tmp/immortalwrt-packages
+            git clone --depth=1 -b openwrt-24.10 --filter=blob:none --sparse "https://${HOST}/immortalwrt/packages.git" /tmp/immortalwrt-packages
             git -C /tmp/immortalwrt-packages sparse-checkout set lang/rust
             rm -rf feeds/packages/lang/rust
             cp -r /tmp/immortalwrt-packages/lang/rust feeds/packages/lang/
