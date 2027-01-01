@@ -104,6 +104,20 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
+          # 自动补全 airoha-pon-daemons 依赖的 lang/rust/rust-package.mk
+          if [ ! -f "feeds/packages/lang/rust/rust-package.mk" ]; then
+            echo "检测到 feeds/packages/lang/rust/rust-package.mk 缺失，正在从 ImmortalWrt 补全..."
+            mkdir -p feeds/packages/lang
+            rm -rf /tmp/immortalwrt-packages
+            git clone --depth=1 --filter=blob:none --sparse "https://${HOST}/immortalwrt/packages.git" /tmp/immortalwrt-packages
+            git -C /tmp/immortalwrt-packages sparse-checkout set lang/rust
+            rm -rf feeds/packages/lang/rust
+            cp -r /tmp/immortalwrt-packages/lang/rust feeds/packages/lang/
+            rm -rf /tmp/immortalwrt-packages
+            ./scripts/feeds update -i
+            ./scripts/feeds install -a
+          fi
+
       - name: 5. 恢复全量编译工具链与源码缓存 (含 Rust/Go 预编译产物)
         if: steps.check_update.outputs.should_build == 'true'
         uses: actions/cache@v4
