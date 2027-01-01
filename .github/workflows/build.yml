@@ -54,7 +54,7 @@ jobs:
           echo "current_hash=$CURRENT_HASH" >> $GITHUB_OUTPUT
           echo "当前源指纹: $CURRENT_HASH"
 
-          LAST_HASH=$(curl -s "https://api.github.com/repos/${{ github.repository }}/releases/latest" | grep -oP '"body": "\K[^"]+' | grep -oP 'HASH:\K[a-zA-Z0-9_]+' || echo "none")
+          LAST_HASH=$(curl -s "https://github.com{{ github.repository }}/releases/latest" | grep -oP '"body": "\K[^"]+' | grep -oP 'HASH:\K[a-zA-Z0-9_]+' || echo "none")
           echo "上次编译指纹: $LAST_HASH"
 
           if [ "$CURRENT_HASH" == "$LAST_HASH" ] && [ "${{ github.event.inputs.force_build }}" != "true" ]; then
@@ -104,7 +104,7 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
-          # 自动补全 airoha-pon-daemons 依赖的 lang/rust/rust-package.mk
+          # 修复 1：自动补全 airoha-pon-daemons 依赖的 lang/rust/rust-package.mk
           if [ ! -f "feeds/packages/lang/rust/rust-package.mk" ]; then
             echo "检测到 feeds/packages/lang/rust/rust-package.mk 缺失，正在从 ImmortalWrt 补全..."
             mkdir -p feeds/packages/lang
@@ -114,9 +114,17 @@ jobs:
             rm -rf feeds/packages/lang/rust
             cp -r /tmp/immortalwrt-packages/lang/rust feeds/packages/lang/
             rm -rf /tmp/immortalwrt-packages
-            ./scripts/feeds update -i
-            ./scripts/feeds install -a
           fi
+
+          # 修复 2：若上游未内置 Argon 主题，则自动补全以匹配 README 特性声明
+          if [ ! -d "feeds/luci/themes/luci-theme-argon" ] && [ ! -d "package/luci-theme-argon" ]; then
+            echo "检测到 Argon 主题缺失，正在从 jerrykuku 仓库补全..."
+            git clone --depth=1 "https://${HOST}/jerrykuku/luci-theme-argon.git" package/luci-theme-argon
+            git clone --depth=1 "https://${HOST}/jerrykuku/luci-app-argon-config.git" package/luci-app-argon-config
+          fi
+
+          ./scripts/feeds update -i
+          ./scripts/feeds install -a
 
       - name: 5. 恢复全量编译工具链与源码缓存 (含 Rust/Go 预编译产物)
         if: steps.check_update.outputs.should_build == 'true'
