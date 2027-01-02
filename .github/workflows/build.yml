@@ -136,6 +136,7 @@ jobs:
             openwrt/dl
             openwrt/staging_dir/host
             openwrt/staging_dir/hostpkg
+            openwrt/staging_dir/toolchain-*
           key: toolchain-xg040gmd-${{ hashFiles('openwrt/include/kernel-*') }}-${{ github.run_id }}
           restore-keys: |
             toolchain-xg040gmd-${{ hashFiles('openwrt/include/kernel-*') }}-
